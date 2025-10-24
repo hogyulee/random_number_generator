@@ -1,46 +1,460 @@
 <!doctype html>
+<meta charset="utf-8" />
+<title>주제 랜덤 뽑기</title>
+<style>
+  :root { --gap: 10px; }
+  body { font-family: system-ui, Pretendard, sans-serif; margin: 24px; }
+  h1 { margin: 0 0 12px; font-size: 22px; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--gap); align-items: center; margin-bottom: 8px; }
+  input[type="number"] { width: 90px; padding: 6px 8px; font-size: 14px; }
+  button { padding: 8px 14px; font-size: 14px; cursor: pointer; }
+  label { font-size: 14px; }
+  #out { margin-top: 16px; padding: 14px; border: 1px solid #ddd; border-radius: 8px; font-size: 18px; white-space: pre-wrap; }
+  #history { margin-top: 12px; font-size: 14px; line-height: 1.6; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #f2f2f2; margin: 2px; }
+  details { margin-top: 16px; }
+  .muted { color: #666; }
+</style>
 
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>HTML Example</title>
-  
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/about.css">
-</head>
-<body>
-  <section class="center">
-    <aside class="sidebar"></aside>
-    
-    <section class="contents">
-      <!-- page will be include here -->
-      <section id="page" class="page">
-        <section id="about">
-          <section class="frame">
-            <h2><b>HELLO</b>WORLD</h2>
-            
-            <div class="cat">
-              <div class="picture">
-                <img src="images/mew.png" alt="Mew">
-              </div>
-              <small>Mew</small>
-            </div>
-            <div class="cat">
-              <div class="picture">
-                <img src="images/siesta.png" alt="Siesta">
-              </div>
-              <small>Siesta</small>
-            </div>
-            <div class="cat">
-              <div class="picture">
-                <img src="images/tiger.png" alt="Tiger">
-              </div>
-              <small>Tiger</small>
-            </div>
-          </section>
-        </section>
-      </section>
-    </section>
-  </section>
-</body>
-</html>
+<h1>🎲 주제 랜덤 뽑기</h1>
+
+<div class="row">
+  <label>시작 번호: <input id="from" type="number" value="1" min="1" max="175"></label>
+  <label>끝 번호: <input id="to" type="number" value="175" min="1" max="175"></label>
+  <label><input id="noRepeat" type="checkbox" checked> 중복 방지</label>
+  <label><input id="persist" type="checkbox"> 기록 저장</label>
+</div>
+
+<div class="row">
+  <button id="pick">뽑기</button>
+  <button id="reset">기록 초기화</button>
+</div>
+
+<div id="out" class="muted">결과가 여기에 표시됩니다.</div>
+<div id="history"></div>
+
+<details open>
+  <summary>🛠 디버그 패널</summary>
+  <pre id="debugOut" style="padding:12px;border:1px solid #eee;border-radius:8px;overflow:auto;max-height:320px;"></pre>
+</details>
+
+<!-- 인라인 JSON 데이터 (1~175, is_debate 전부 true로 기본 세팅; 이후 원하면 일부 false로 바꿔 사용) -->
+<script id="topics-data" type="application/json">[
+  {"id":1,"title":"사실과 당위","is_debate":false},
+  {"id":2,"title":"인간본성론","is_debate":false},
+  {"id":3,"title":"의무론적 윤리설, 목적론적 윤리설","is_debate":false},
+  {"id":4,"title":"절대주의, 상대주의","is_debate":false},
+  {"id":5,"title":"법의 형식과 내용","is_debate":false},
+  {"id":6,"title":"롤스의 절차적 정의","is_debate":false},
+  {"id":7,"title":"형식중심주의","is_debate":false},
+  {"id":8,"title":"사적 처벌","is_debate":true},
+  {"id":9,"title":"자유주의: 성인 간 성매매","is_debate":true},
+  {"id":10,"title":"공동체주의: 존속대상범죄 가중처벌","is_debate":true},
+  {"id":11,"title":"공리주의: 핀토 리콜","is_debate":false},
+  {"id":12,"title":"자유지상주의: 장기매매","is_debate":true},
+  {"id":13,"title":"롤스의 자유주의: 가산점 제도","is_debate":false},
+  {"id":14,"title":"샌델의 공동체주의: 가격폭리 규제","is_debate":true},
+  {"id":15,"title":"딜레마: 장학금제도 개선","is_debate":true},
+  {"id":16,"title":"자연법과 실정법","is_debate":true},
+  {"id":17,"title":"도덕과 법: 인치와 법치","is_debate":false},
+  {"id":18,"title":"법치주의: 명확성의 원칙","is_debate":false},
+  {"id":19,"title":"정의와 법적 안정성: 고지 의무","is_debate":false},
+  {"id":20,"title":"상관의 부당한 명령에 대한 거부","is_debate":true},
+  {"id":21,"title":"통치행위: 긴급조치 제9호","is_debate":true},
+  {"id":22,"title":"시민불복종","is_debate":true},
+  {"id":23,"title":"저항권","is_debate":true},
+  {"id":24,"title":"국가와 폭력성","is_debate":false},
+  {"id":25,"title":"소극적 자유와 적극적 자유","is_debate":false},
+  {"id":26,"title":"대의제 민주주의와 직접 민주주의","is_debate":true},
+  {"id":27,"title":"지식인의 정치 참여","is_debate":true},
+  {"id":28,"title":"포퓰리즘","is_debate":false},
+  {"id":29,"title":"정보통신기술과 민주주의","is_debate":false},
+  {"id":30,"title":"독재, 다수결, 만장일치","is_debate":false},
+  {"id":31,"title":"내란범죄 처벌: 원로원 최종권고","is_debate":false},
+  {"id":32,"title":"다수결의 전제와 한계","is_debate":false},
+  {"id":33,"title":"선거제와 추천제","is_debate":true},
+  {"id":34,"title":"의무투표제","is_debate":true},
+  {"id":35,"title":"입법부: 면책특권","is_debate":true},
+  {"id":36,"title":"입법부: 위헌정당 해산","is_debate":true},
+  {"id":37,"title":"행정부: 대통령 4년 중임제 개헌","is_debate":true},
+  {"id":38,"title":"행정부: 사면권","is_debate":false},
+  {"id":39,"title":"사법부: 배심제","is_debate":true},
+  {"id":40,"title":"헌법재판소: 대통령 탄핵","is_debate":false},
+  {"id":41,"title":"인권과 주권","is_debate":true},
+  {"id":42,"title":"국가 주권의 한계","is_debate":false},
+  {"id":43,"title":"전쟁과 테러","is_debate":false},
+  {"id":44,"title":"인도적 무력개입","is_debate":true},
+  {"id":45,"title":"불법체류 노동자의 인권","is_debate":true},
+  {"id":46,"title":"난민 수용","is_debate":true},
+  {"id":47,"title":"이민자 문호 확대","is_debate":true},
+  {"id":48,"title":"구치소 과밀수용","is_debate":true},
+  {"id":49,"title":"공원 음주 금지","is_debate":true},
+  {"id":50,"title":"기호용 대마 금지","is_debate":true},
+  {"id":51,"title":"성적 자기결정권","is_debate":false},
+  {"id":52,"title":"강간죄","is_debate":false},
+  {"id":53,"title":"본인과 시민연대계약","is_debate":true},
+  {"id":54,"title":"이혼과 간통","is_debate":true},
+  {"id":55,"title":"평등과 형평","is_debate":false},
+  {"id":56,"title":"롤스의 정의원칙","is_debate":false},
+  {"id":57,"title":"차별금지법","is_debate":true},
+  {"id":58,"title":"안락사","is_debate":true},
+  {"id":59,"title":"사형제","is_debate":true},
+  {"id":60,"title":"태아 성감별","is_debate":true},
+  {"id":61,"title":"비혼 단독출산","is_debate":true},
+  {"id":62,"title":"낙태","is_debate":true},
+  {"id":63,"title":"보호출산제","is_debate":true},
+  {"id":64,"title":"유전자 편집기술","is_debate":true},
+  {"id":65,"title":"인신구속절차","is_debate":false},
+  {"id":66,"title":"신상정보, 위치정보 공개","is_debate":true},
+  {"id":67,"title":"CCTV","is_debate":true},
+  {"id":68,"title":"공익 목적의 사생활 공개","is_debate":true},
+  {"id":69,"title":"자기정보결정권과 잊혀질 권리","is_debate":true},
+  {"id":70,"title":"종교의 자유","is_debate":false},
+  {"id":71,"title":"양심의 자유: 공익신고자 보호","is_debate":false},
+  {"id":72,"title":"인터넷 실명제","is_debate":true},
+  {"id":73,"title":"가짜뉴스","is_debate":true},
+  {"id":74,"title":"과다노출죄","is_debate":true},
+  {"id":75,"title":"음란한 표현 규제","is_debate":true},
+  {"id":76,"title":"집회 금지","is_debate":false},
+  {"id":77,"title":"성범죄자 취업 제한","is_debate":true},
+  {"id":78,"title":"신의성실의 원칙","is_debate":false},
+  {"id":79,"title":"반사회적 법률행위","is_debate":false},
+  {"id":80,"title":"제한능력자의 법률행위","is_debate":false},
+  {"id":81,"title":"응보와 교화","is_debate":false},
+  {"id":82,"title":"수형자 처우 개선","is_debate":true},
+  {"id":83,"title":"범죄의 원인","is_debate":true},
+  {"id":84,"title":"엄벌주의","is_debate":true},
+  {"id":85,"title":"성범죄 강력처벌","is_debate":true},
+  {"id":86,"title":"그루밍 성범죄","is_debate":true},
+  {"id":87,"title":"한국형 제시카법","is_debate":true},
+  {"id":88,"title":"심신미약, 주취감경","is_debate":false},
+  {"id":89,"title":"위법성 조각사유","is_debate":true},
+  {"id":90,"title":"형사미성년자 연령 하향","is_debate":true},
+  {"id":91,"title":"국가의 시장 개입: 공매도 규제","is_debate":false},
+  {"id":92,"title":"국가의 경제 개입: 재정·통화정책","is_debate":false},
+  {"id":93,"title":"성장정책과 분배정책","is_debate":false},
+  {"id":94,"title":"재분배정책: 부자 증세","is_debate":false},
+  {"id":95,"title":"포지티브 규제와 네거티브 규제","is_debate":false},
+  {"id":96,"title":"공유경제","is_debate":false},
+  {"id":97,"title":"플랫폼 규제","is_debate":true},
+  {"id":98,"title":"지식재산권","is_debate":true},
+  {"id":99,"title":"거래비용","is_debate":false},
+  {"id":100,"title":"지식재산과 독점 규제","is_debate":false},
+  {"id":101,"title":"강제실시","is_debate":true},
+  {"id":102,"title":"인공지능(AI)","is_debate":true},
+  {"id":103,"title":"전투용 로봇","is_debate":true},
+  {"id":104,"title":"AI 창작물의 권리 주체","is_debate":false},
+  {"id":105,"title":"4차 산업혁명","is_debate":false},
+  {"id":106,"title":"개인정보 데이터 활용","is_debate":true},
+  {"id":107,"title":"보편복지와 선별복지","is_debate":true},
+  {"id":108,"title":"복지논쟁","is_debate":true},
+  {"id":109,"title":"기본소득","is_debate":true},
+  {"id":110,"title":"저출산: 출산장려금·증여세","is_debate":false},
+  {"id":111,"title":"고령화와 노인문제","is_debate":false},
+  {"id":112,"title":"국민연금","is_debate":false},
+  {"id":113,"title":"건강보험: 외국인 의무가입","is_debate":true},
+  {"id":114,"title":"ESG 경영","is_debate":false},
+  {"id":115,"title":"기업집단법","is_debate":true},
+  {"id":116,"title":"상속세 폐지","is_debate":true},
+  {"id":117,"title":"가업상속공제 확대","is_debate":true},
+  {"id":118,"title":"광고 규제","is_debate":true},
+  {"id":119,"title":"다크패턴 마케팅","is_debate":true},
+  {"id":120,"title":"민영화","is_debate":true},
+  {"id":121,"title":"최저임금제","is_debate":true},
+  {"id":122,"title":"중대재해처벌법","is_debate":true},
+  {"id":123,"title":"상법 개정안","is_debate":false},
+  {"id":124,"title":"리콜","is_debate":true},
+  {"id":125,"title":"제조물 책임","is_debate":false},
+  {"id":126,"title":"징벌적 손해배상","is_debate":true},
+  {"id":127,"title":"집단소송제","is_debate":true},
+  {"id":128,"title":"자연관","is_debate":false},
+  {"id":129,"title":"온실가스배출권 거래제도","is_debate":true},
+  {"id":130,"title":"환경문제의 해결방안","is_debate":false},
+  {"id":131,"title":"아마존 파괴와 해결방안","is_debate":false},
+  {"id":132,"title":"NDC 상향과 탄소국경세","is_debate":false},
+  {"id":133,"title":"기후재난의 국가 책임","is_debate":false},
+  {"id":134,"title":"수도권 매립지 갈등","is_debate":false},
+  {"id":135,"title":"국립공원 케이블카","is_debate":true},
+  {"id":136,"title":"토지 공개념","is_debate":true},
+  {"id":137,"title":"종합부동산세","is_debate":true},
+  {"id":138,"title":"토지공유제와 토지가치공유제","is_debate":false},
+  {"id":139,"title":"부동산 대출 규제","is_debate":true},
+  {"id":140,"title":"원격의료","is_debate":true},
+  {"id":141,"title":"담배 규제","is_debate":true},
+  {"id":142,"title":"의료인의 문신시술 금지","is_debate":true},
+  {"id":143,"title":"의대 정원 확대","is_debate":true},
+  {"id":144,"title":"백신 접종 의무화","is_debate":true},
+  {"id":145,"title":"기여입학제","is_debate":true},
+  {"id":146,"title":"학교폭력 해결방안","is_debate":false},
+  {"id":147,"title":"학생인권과 교권","is_debate":true},
+  {"id":148,"title":"청소년 SNS 사용규제","is_debate":true},
+  {"id":149,"title":"지역비례 선발제","is_debate":true},
+  {"id":150,"title":"징병제와 모병제","is_debate":true},
+  {"id":151,"title":"여성 징병","is_debate":true},
+  {"id":152,"title":"병력 부족과 PMC","is_debate":true},
+  {"id":153,"title":"대북전단","is_debate":true},
+  {"id":154,"title":"법원의 독립","is_debate":true},
+  {"id":155,"title":"법관의 재판상 독립","is_debate":true},
+  {"id":156,"title":"법관의 신분 보장과 탄핵","is_debate":true},
+  {"id":157,"title":"법왜곡죄","is_debate":true},
+  {"id":158,"title":"상급심의 하급심 구속력","is_debate":true},
+  {"id":159,"title":"피의자와 피고인의 권리","is_debate":false},
+  {"id":160,"title":"변호인의 비밀 유지 의무","is_debate":true},
+  {"id":161,"title":"법조비리 해결방안","is_debate":false},
+  {"id":162,"title":"AI 판사","is_debate":true},
+  {"id":163,"title":"변호사의 성공보수","is_debate":false},
+  {"id":164,"title":"동물권","is_debate":false},
+  {"id":165,"title":"동물실험","is_debate":false},
+  {"id":166,"title":"개 식용 금지와 동물원 폐지","is_debate":true},
+  {"id":167,"title":"반려동물 보유세","is_debate":true},
+  {"id":168,"title":"GMO","is_debate":true},
+  {"id":169,"title":"보호입원제와 사법입원제","is_debate":false},
+  {"id":170,"title":"사법적 개혁과 입법적 개혁","is_debate":false},
+  {"id":171,"title":"부채와 불평등","is_debate":false},
+  {"id":172,"title":"이기심과 이타심","is_debate":false},
+  {"id":173,"title":"고령운전자 면허 반납","is_debate":true},
+  {"id":174,"title":"민족주의","is_debate":false},
+  {"id":175,"title":"자살","is_debate":false}
+]</script>
+
+<script>
+(() => {
+  const els = {
+    out: document.getElementById('out'),
+    hist: document.getElementById('history'),
+    debug: document.getElementById('debugOut'),
+    from: document.getElementById('from'),
+    to: document.getElementById('to'),
+    noRepeat: document.getElementById('noRepeat'),
+    persist: document.getElementById('persist'),
+    pick: document.getElementById('pick'),
+    reset: document.getElementById('reset'),
+  };
+
+  const STORAGE_KEYS = {
+    drawn: 'topic_drawn_keys',            // ← 번호 또는 번호-입장 조합 저장
+    persist: 'topic_persist_enabled',
+    range: 'topic_range',
+  };
+
+  const state = {
+    data: [],
+    lastOutcome: null,                    // {id, title, is_debate, side|null, key}
+    drawnKeys: new Set(),                 // '58-찬성' / '58-반대' / '17' (논쟁X)
+    loadedAt: null,
+    error: null,
+  };
+  window.appState = state; // 콘솔 확인용
+
+  function outcomeKey(item, side) {
+    // side 가 주어지면 'id-찬성/반대', 아니면 'id'
+    return item.is_debate && side ? `${item.id}-${side}` : String(item.id);
+  }
+
+  function logDebug(extra={}) {
+    const {from, to} = getRange();
+    const allCandidatesCount = buildCandidates(false).length;
+    const remainCandidatesCount = buildCandidates(true).length;
+    const base = {
+      loadedCount: state.data.length,
+      loadedAt: state.loadedAt,
+      lastOutcome: state.lastOutcome,
+      drawnCount: state.drawnKeys.size,
+      drawnKeys: [...state.drawnKeys].sort((a,b)=> {
+        const [ai, as] = a.split('-'); const [bi, bs] = b.split('-');
+        return Number(ai) - Number(bi) || (as||'').localeCompare(bs||'');
+      }),
+      error: state.error,
+      range: {from, to},
+      noRepeat: els.noRepeat.checked,
+      persistEnabled: els.persist.checked,
+      candidatesAll: allCandidatesCount,        // 전체 후보 수(현재 범위 기준)
+      candidatesRemain: remainCandidatesCount,  // 중복제외 후 남은 후보 수
+      ...extra
+    };
+    els.debug.textContent = JSON.stringify(base, null, 2);
+    console.debug('[DEBUG]', base);
+  }
+
+  function getRange() {
+    const from = Number(els.from.value);
+    const to = Number(els.to.value);
+    return {from, to};
+  }
+
+  function loadPersistOptions() {
+    try {
+      const persisted = localStorage.getItem(STORAGE_KEYS.persist);
+      if (persisted !== null) els.persist.checked = persisted === '1';
+      const savedRange = localStorage.getItem(STORAGE_KEYS.range);
+      if (savedRange) {
+        const r = JSON.parse(savedRange);
+        if (typeof r.from === 'number' && typeof r.to === 'number') {
+          els.from.value = r.from;
+          els.to.value = r.to;
+        }
+      }
+      if (els.persist.checked) {
+        const drawn = localStorage.getItem(STORAGE_KEYS.drawn);
+        if (drawn) state.drawnKeys = new Set(JSON.parse(drawn));
+      }
+    } catch(e) {
+      console.warn('옵션 로드 오류', e);
+    }
+  }
+
+  function savePersist() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.persist, els.persist.checked ? '1' : '0');
+      localStorage.setItem(STORAGE_KEYS.range, JSON.stringify(getRange()));
+      if (els.persist.checked) {
+        localStorage.setItem(STORAGE_KEYS.drawn, JSON.stringify([...state.drawnKeys]));
+      }
+    } catch(e) {
+      console.warn('옵션 저장 오류', e);
+    }
+  }
+
+  function renderHistory() {
+    if (state.drawnKeys.size === 0) {
+      els.hist.innerHTML = `<div class="muted">아직 뽑은 기록이 없습니다.</div>`;
+      return;
+    }
+    const arr = [...state.drawnKeys].sort((a,b)=> {
+      const [ai, as] = a.split('-'); const [bi, bs] = b.split('-');
+      return Number(ai) - Number(bi) || (as||'').localeCompare(bs||'');
+    });
+    const pills = arr.map(k => `<span class="pill">${k}</span>`).join('');
+    els.hist.innerHTML = `<div><strong>뽑은 결과(${arr.length})</strong></div>${pills}`;
+  }
+
+  function loadInlineData() {
+    try {
+      const el = document.getElementById('topics-data');
+      const json = JSON.parse(el.textContent);
+      if (!Array.isArray(json)) throw new Error('JSON 루트가 배열이 아님');
+      for (const item of json) {
+        if (typeof item.id !== 'number' || typeof item.title !== 'string') {
+          throw new Error('항목 구조 오류: ' + JSON.stringify(item));
+        }
+        if (typeof item.is_debate !== 'boolean') item.is_debate = !!item.is_debate;
+      }
+      state.data = json;
+      state.loadedAt = new Date().toISOString();
+      els.out.textContent = '데이터 로드 완료. 범위를 지정하고 뽑기를 눌러주세요.';
+      logDebug({event: 'loadInlineData'});
+    } catch (e) {
+      state.error = String(e);
+      els.out.textContent = '⚠️ 인라인 데이터 파싱 실패: ' + state.error;
+      logDebug({event: 'loadInlineDataError'});
+    }
+  }
+
+  // 현재 설정/범위에서 가능한 "결과 후보" 목록을 만든다.
+  // excludeDrawn=true && noRepeat=ON → 이미 뽑힌 key(번호 또는 번호-입장) 제외
+  // is_debate=true 이고 noRepeat=ON 일 때, (id-찬성), (id-반대) 각각을 독립 후보로 취급
+  function buildCandidates(excludeDrawn=true) {
+    const {from, to} = getRange();
+    const inRange = state.data.filter(it => it.id >= from && it.id <= to);
+
+    // noRepeat 꺼져 있으면: 후보는 "아이템 단위" (입장은 뽑을 때 랜덤)
+    if (!els.noRepeat.checked) {
+      return inRange.map(it => ({ id: it.id, title: it.title, is_debate: it.is_debate, side: null, key: String(it.id) }));
+    }
+
+    // noRepeat 켜져 있으면:
+    // - is_debate=true → (id-찬성) / (id-반대) 두 후보로 확장
+    // - is_debate=false → (id) 단일 후보
+    const expanded = [];
+    for (const it of inRange) {
+      if (it.is_debate) {
+        const k1 = outcomeKey(it, '찬성');
+        const k2 = outcomeKey(it, '반대');
+        if (!excludeDrawn || !state.drawnKeys.has(k1)) expanded.push({ id: it.id, title: it.title, is_debate: true, side: '찬성', key: k1 });
+        if (!excludeDrawn || !state.drawnKeys.has(k2)) expanded.push({ id: it.id, title: it.title, is_debate: true, side: '반대', key: k2 });
+      } else {
+        const k = outcomeKey(it, null);
+        if (!excludeDrawn || !state.drawnKeys.has(k)) expanded.push({ id: it.id, title: it.title, is_debate: false, side: null, key: k });
+      }
+    }
+    return expanded;
+  }
+
+  function pickOne() {
+    const {from, to} = getRange();
+    if (isNaN(from) || isNaN(to) || from < 1 || to > 175 || from > to) {
+      state.error = '범위를 올바르게 입력하세요 (1~175, 시작 ≤ 끝).';
+      els.out.textContent = '⚠️ ' + state.error;
+      logDebug({event: 'validateRangeFail'});
+      return;
+    }
+    if (!state.data.length) {
+      state.error = '데이터가 비어 있습니다.';
+      els.out.textContent = '⚠️ ' + state.error;
+      logDebug({event: 'emptyData'});
+      return;
+    }
+
+    const candidatesAll = buildCandidates(false);
+    if (!candidatesAll.length) {
+      state.error = '해당 범위에 항목이 없습니다.';
+      els.out.textContent = '⚠️ ' + state.error;
+      logDebug({event: 'emptyCandidatesAll'});
+      return;
+    }
+
+    const candidatesRemain = buildCandidates(true);
+    // noRepeat ON & 소진
+    if (els.noRepeat.checked && candidatesRemain.length === 0) {
+      state.error = '이 범위에서 뽑을 후보(번호/입장 조합)가 더 없습니다. 기록을 초기화하거나 범위를 변경하세요.';
+      els.out.textContent = '✅ 범위 소진! 기록 초기화 또는 범위 변경 필요.';
+      logDebug({event: 'depleted'});
+      return;
+    }
+
+    const pool = els.noRepeat.checked ? candidatesRemain : candidatesAll;
+    const outcome = pool[Math.floor(Math.random() * pool.length)];
+    // noRepeat OFF & 논쟁형이면 이때 입장 랜덤 부여
+    if (!els.noRepeat.checked && outcome.is_debate) {
+      outcome.side = Math.random() < 0.5 ? '찬성' : '반대';
+      outcome.key  = outcomeKey(outcome, outcome.side);
+    }
+
+    state.lastOutcome = outcome;
+
+    // 기록 반영
+    if (els.noRepeat.checked) {
+      state.drawnKeys.add(outcome.key);
+      savePersist();
+      renderHistory();
+    }
+
+    els.out.textContent = outcome.is_debate
+      ? `${outcome.id}. ${outcome.title}\n➡️ ${outcome.side}`
+      : `${outcome.id}. ${outcome.title}`;
+
+    logDebug({event: 'pick', picked: outcome});
+  }
+
+  function resetHistory() {
+    state.drawnKeys.clear();
+    savePersist();
+    renderHistory();
+    els.out.textContent = '🧹 기록을 초기화했습니다.';
+    logDebug({event: 'resetHistory'});
+  }
+
+  // 이벤트
+  els.pick.addEventListener('click', pickOne);
+  els.reset.addEventListener('click', resetHistory);
+  els.persist.addEventListener('change', savePersist);
+  els.from.addEventListener('change', () => { savePersist(); logDebug({event: 'rangeChange'}); });
+  els.to.addEventListener('change', () => { savePersist(); logDebug({event: 'rangeChange'}); });
+  els.noRepeat.addEventListener('change', () => logDebug({event: 'toggleNoRepeat'}));
+
+  // 초기화
+  loadPersistOptions();
+  loadInlineData();
+  renderHistory();
+})();
+</script>
